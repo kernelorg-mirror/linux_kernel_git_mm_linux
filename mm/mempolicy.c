@@ -1625,6 +1625,10 @@ static long do_mbind(unsigned long start, unsigned long len,
 	if (err)
 		goto mpol_out;
 
+	/* The bits of a relative nodemask are not node numbers */
+	if (new && (mode_flags & MPOL_F_RELATIVE_NODES))
+		nmask = &new->nodes;
+
 	/*
 	 * Lock the VMAs before scanning for pages to migrate,
 	 * to ensure we don't miss a concurrently inserted page.
@@ -2743,6 +2747,13 @@ static unsigned long alloc_pages_bulk_interleave(gfp_t gfp,
 		page_array += nr_allocated;
 		total_allocated += nr_allocated;
 	}
+
+	/*
+	 * The walk left il_prev where it began, so the same nodes would get
+	 * the extra pages every time.  Step past the ones which got them.
+	 */
+	for (i = nr_pages % nodes; i; i--)
+		interleave_nodes(pol);
 
 	return total_allocated;
 }
