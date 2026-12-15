@@ -1765,8 +1765,8 @@ static __always_inline void zap_present_folio_ptes(struct mmu_gather *tlb,
 				*force_flush = true;
 			}
 		}
-		if (pte_young(ptent) && likely(vma_has_recency(vma)))
-			folio_mark_accessed(folio);
+		if (pte_young(ptent))
+			folio_mark_accessed_vma(folio, vma);
 		rss[mm_counter(folio)] -= nr;
 	} else {
 		/* We don't need up-to-date accessed/dirty bits. */
@@ -4911,6 +4911,9 @@ static unsigned long thp_swapin_suitable_orders(struct swap_info_struct *si,
 	spinlock_t *ptl;
 	pte_t *pte;
 	int order;
+
+	if (!IS_ENABLED(CONFIG_THP_SWAP))
+		return 0;
 
 	/*
 	 * If uffd is active for the vma we need per-page fault fidelity to
